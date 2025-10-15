@@ -1,0 +1,244 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Juego: Repaso - La célula</title>
+<style>
+  body{font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background: #f7fbff; color:#122; padding:20px;}
+  .container{max-width:900px;margin:0 auto;background:white;padding:20px;border-radius:12px;box-shadow:0 6px 18px rgba(10,30,60,0.08);}
+  h1{margin:0 0 8px;font-size:28px}
+  p.lead{margin-top:0;color:#334}
+  .card{border:1px solid #eef3fb;padding:16px;border-radius:10px;margin:12px 0;background:linear-gradient(180deg,#ffffff,#fbfdff);}
+  .question{text-align:left}
+  .choices{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  button.choice{padding:10px 12px;border-radius:8px;border:1px solid #cfe2ff;background:white;cursor:pointer;text-align:left}
+  button.choice.correct{border-color:#34a853;background:#e7f9ed}
+  button.choice.wrong{border-color:#ea4335;background:#ffecec}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{padding:8px 12px;border-radius:8px;border:none;background:#1a73e8;color:white;cursor:pointer}
+  .btn.secondary{background:#6c757d}
+  .score{font-weight:700;padding:10px 12px;background:#f1f8ff;border-radius:8px}
+  .result{padding:12px;border-radius:10px;background:#fff7e6;border:1px solid #ffecb5}
+  footer{font-size:13px;color:#556;margin-top:16px}
+  .hidden{display:none}
+  .hint{font-size:13px;color:#555;margin-top:8px}
+  .badge{display:inline-block;padding:6px 8px;border-radius:999px;background:#eef7ff;border:1px solid #d6eaff;margin-right:6px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Juego: Repaso — La célula</h1>
+  <p class="lead">Objetivo: repasar conceptos de la célula, su clasificación y organelos. Responde las preguntas y obtén tu puntaje. ¡Suerte!</p>
+
+  <div id="game" class="card">
+    <div id="progress">Pregunta <span id="qIndex">1</span> / <span id="qTotal">1</span></div>
+    <div id="questionBlock" class="question"></div>
+    <div id="choices" class="choices"></div>
+    <div class="hint hidden" id="hint"></div>
+    <div style="margin-top:12px" class="controls">
+      <button id="nextBtn" class="btn secondary hidden">Siguiente</button>
+      <button id="restartBtn" class="btn hidden">Reiniciar</button>
+      <div class="score" id="score">Puntaje: 0</div>
+    </div>
+  </div>
+
+  <div id="endCard" class="card hidden">
+    <div class="result" id="finalText"></div>
+    <p style="margin-top:12px">Comparte este juego con tu profesor o compaña: descarga el archivo HTML y súbelo a la plataforma que prefieras.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <a id="downloadLink" href="#" download="juego_celula.html" class="btn">Descargar juego</a>
+      <button id="playAgain" class="btn secondary">Jugar otra vez</button>
+    </div>
+  </div>
+
+  <footer>
+    <span class="badge">Tema</span> Estructura y función celular · Preguntas basadas en el contenido proporcionado.
+  </footer>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "¿Cuál es la unidad funcional básica de los seres vivos?",
+    a: ["Tejido", "Célula", "Organelo", "Órgano"],
+    correct: 1,
+    hint: "Es la unidad que forma a todos los organismos."
+  },
+  {
+    q: "Las células procariotas se diferencian de las eucariotas porque:",
+    a: ["Tienen núcleo definido", "Carecen de membrana plasmática", "Tienen material nuclear libre en el citoplasma", "No tienen ribosomas"],
+    correct: 2,
+    hint: "En las procariotas el material genético no está separado por membrana."
+  },
+  {
+    q: "La membrana plasmática está formada principalmente por:",
+    a: ["Péptidos y carbohidratos", "Fosfolípidos y proteínas", "Ácidos nucleicos", "Celulosa y quitina"],
+    correct: 1,
+    hint: "Modelo conocido como 'mosaico fluido'."
+  },
+  {
+    q: "Función principal de las mitocondrias:",
+    a: ["Síntesis de proteínas", "Producción de ATP (energía)", "Digerir macromoléculas", "Almacenamiento de lípidos"],
+    correct: 1,
+    hint: "Poseen crestas y su propia DNA circular."
+  },
+  {
+    q: "¿Cuál organelo contiene hidrolasas ácidas y mantiene pH ~5 en su interior?",
+    a: ["Peroxisoma", "Lisosoma", "Aparato de Golgi", "Retículo endoplásmico liso"],
+    correct: 1,
+    hint: "Se forman en el aparato de Golgi y digieren materiales."
+  },
+  {
+    q: "¿Qué estructura celular sintetiza ARN ribosomal y no tiene membrana?",
+    a: ["Núcleo", "Ribosoma", "Nucleolo", "Aparato de Golgi"],
+    correct: 2,
+    hint: "Es la región donde se ensambla el ARN ribosomal; no está delimitada por membrana."
+  },
+  {
+    q: "Las microvellosidades sirven para:",
+    a: ["Mover la célula", "Aumentar la superficie de intercambio", "Producir energía", "Unión intercelular"],
+    correct: 1,
+    hint: "Miden entre 0.6 y 8 μm y aumentan la superficie celular."
+  },
+  {
+    q: "El retículo endoplásmico rugoso (RER) está asociado principalmente con:",
+    a: ["Sintetizar lípidos esteroideos", "Síntesis de proteínas para membrana o secreción", "Degradación de fármacos", "Formación de peroxisomas"],
+    correct: 1,
+    hint: "Tiene ribosomas adheridos a su superficie."
+  },
+  {
+    q: "Los peroxisomas participan principalmente en:",
+    a: ["Respiración celular", "B-oxidación de ácidos grasos y detoxificación", "Síntesis de polisacáridos", "Transcripción de DNA"],
+    correct: 1,
+    hint: "Contienen catalasa y otras enzimas oxidativas."
+  },
+  {
+    q: "¿Qué tipo de unión permite el paso de iones y pequeñas moléculas entre células?",
+    a: ["Uniones de anclaje", "Uniones ocluyentes", "Uniones comunicantes (gap junctions)", "Hemidesmosomas"],
+    correct: 2,
+    hint: "También se les llama 'brechas' o 'nexos'."
+  },
+  {
+    q: "¿Cuál es la función principal del aparato de Golgi?",
+    a: ["Empaquetar, modificar y dirigir proteínas y polisacáridos", "Producir ATP", "Sintetizar ARN", "Mantener pH ácido"],
+    correct: 0,
+    hint: "Tiene cara cis y trans y forma vesículas de salida."
+  },
+  {
+    q: "En las células eucariotas, ¿qué estructura contiene la mayor parte del DNA?",
+    a: ["Mitocondria", "Cromatina en el núcleo", "Ribosomas", "Peroxisomas"],
+    correct: 1,
+    hint: "El núcleo es el orgánulo más grande y está rodeado por doble membrana."
+  }
+];
+
+let index = 0;
+let score = 0;
+const total = questions.length;
+
+const qIndexEl = document.getElementById('qIndex');
+const qTotalEl = document.getElementById('qTotal');
+const questionBlock = document.getElementById('questionBlock');
+const choicesEl = document.getElementById('choices');
+const nextBtn = document.getElementById('nextBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scoreEl = document.getElementById('score');
+const hintEl = document.getElementById('hint');
+const endCard = document.getElementById('endCard');
+const game = document.getElementById('game');
+const finalText = document.getElementById('finalText');
+const downloadLink = document.getElementById('downloadLink');
+const playAgain = document.getElementById('playAgain');
+
+qTotalEl.textContent = total;
+
+function renderQuestion() {
+  qIndexEl.textContent = index + 1;
+  const item = questions[index];
+  questionBlock.innerHTML = '<strong>' + (index+1) + '. </strong>' + item.q;
+  choicesEl.innerHTML = '';
+  hintEl.classList.add('hidden');
+  nextBtn.classList.add('hidden');
+  restartBtn.classList.add('hidden');
+  item.a.forEach((choice, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = choice;
+    btn.addEventListener('click', () => selectChoice(i, btn));
+    choicesEl.appendChild(btn);
+  });
+}
+
+function selectChoice(i, btn) {
+  const item = questions[index];
+  // disable all choices
+  Array.from(choicesEl.children).forEach(b => b.disabled = true);
+  if (i === item.correct) {
+    btn.classList.add('correct');
+    score += 1;
+  } else {
+    btn.classList.add('wrong');
+    // highlight correct
+    const correctBtn = choicesEl.children[item.correct];
+    if (correctBtn) correctBtn.classList.add('correct');
+  }
+  scoreEl.textContent = 'Puntaje: ' + score;
+  hintEl.textContent = item.hint || '';
+  hintEl.classList.remove('hidden');
+  nextBtn.classList.remove('hidden');
+  // if last question, change next to finish
+  if (index === total - 1) nextBtn.textContent = 'Terminar';
+  else nextBtn.textContent = 'Siguiente';
+}
+
+nextBtn.addEventListener('click', () => {
+  index++;
+  if (index < total) renderQuestion();
+  else finishGame();
+});
+
+function finishGame() {
+  game.classList.add('hidden');
+  endCard.classList.remove('hidden');
+  const percent = Math.round((score / total) * 100);
+  finalText.innerHTML = `<h3>Resultado: ${score} / ${total} (${percent}%)</h3>
+  <p>Buenas respuestas: ${score}. Revisa las pistas (hint) para aprender más sobre cada concepto.</p>`;
+  restartBtn.classList.remove('hidden');
+}
+
+playAgain.addEventListener('click', () => {
+  resetGame();
+  endCard.classList.add('hidden');
+  game.classList.remove('hidden');
+  renderQuestion();
+});
+
+restartBtn.addEventListener('click', () => {
+  resetGame();
+  renderQuestion();
+});
+
+function resetGame() {
+  index = 0;
+  score = 0;
+  scoreEl.textContent = 'Puntaje: 0';
+  Array.from(choicesEl.children).forEach(b => b.className='choice');
+  nextBtn.classList.add('hidden');
+  hintEl.classList.add('hidden');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderQuestion();
+});
+
+// Set download link to the same page (HTML content)
+const pageContent = `<!doctype html>` + document.documentElement.outerHTML;
+const blob = new Blob([pageContent], {type: 'text/html'});
+const url = URL.createObjectURL(blob);
+downloadLink.href = url;
+
+</script>
+</body>
+</html>
